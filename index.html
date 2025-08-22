@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>🐒</title>
+  <style>
+    :root{
+      --bg1:#0f1020; --bg2:#241b49; --ac1:#ff7ac6; --ac2:#7aa2ff; --ac3:#ffd166; --card:#141326ee; --text:#f6f6f9;
+    }
+    *{box-sizing:border-box; -webkit-tap-highlight-color: transparent}
+    html,body{height:100%; margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji"}
+    body{
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 50% -10%, #2a205f55, transparent),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+    .app{position:relative; height:100%; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:18px}
+
+    /* Floating decor */
+    .float{position:absolute; opacity:.25; filter: blur(.3px)}
+    .monkey{width:26px; height:26px; left:var(--x); top:var(--y); transform: translate(-50%,-50%) scale(var(--s));
+      font-size:26px; text-align:center;
+      animation: floatUp var(--t) linear forwards;
+    }
+    @keyframes floatUp{to{transform: translate(-50%, calc(-50% - 120vh)) scale(calc(var(--s) + .3)); opacity:0;}}
+
+    /* Card & UI */
+    .card{width:min(520px, 92vw); background:var(--card); border:1px solid #ffffff14; border-radius:22px; box-shadow: 0 10px 30px #0009; padding:18px 18px 16px}
+    .title{font-weight:800; font-size:clamp(22px, 6vw, 36px); text-align:center; line-height:1.05; letter-spacing:.3px}
+    .subtitle{opacity:.85; text-align:center; font-size:clamp(14px, 3.8vw, 18px)}
+
+    .btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:14px 16px; border-radius:14px; border:1px solid #ffffff26; background:linear-gradient(180deg,#ffffff10,#00000025); color:var(--text); font-weight:700; font-size:16px; text-decoration:none; cursor:pointer; box-shadow:0 4px 14px #0006; transition: transform .08s ease, box-shadow .2s ease;}
+    .btn:active{transform: translateY(1px) scale(.99)}
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; border:1px solid #ffffff22;
+      background: linear-gradient(180deg,#ffffff0a,#00000022); font-size:12px; font-weight:700; letter-spacing:.2px
+    }
+
+    .progress{height:10px; width:100%; border-radius:999px; background:#ffffff15; overflow:hidden; border:1px solid #ffffff22;}
+    .bar{height:100%; width:0%; background: linear-gradient(90deg, var(--ac2), var(--ac1), var(--ac3)); box-shadow:0 0 18px #fff2 inset; transition: width .5s ease}
+
+    .hidden{display:none}
+
+    /* Final letter */
+    .letter-wrap{ perspective: 1200px;}
+    .letter{background: linear-gradient(180deg,#1a1840,#101025); border:1px solid #ffffff1f; border-radius:18px; padding:18px; transform-style:preserve-3d; transform:rotateX(84deg) scale(.9); opacity:0; transition: all .8s cubic-bezier(.2,.8,.2,1); box-shadow: 0 10px 40px #000b, inset 0 1px 0 #ffffff22}
+    .letter.show{transform:rotateX(0deg) scale(1); opacity:1}
+    .letter h2{margin:.2em 0 .3em; font-size:clamp(20px, 5.2vw, 28px)}
+    .letter p{line-height:1.6; opacity:.95; font-size:clamp(14px, 4vw, 18px)}
+
+    /* Footer controls */
+    .row{display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap}
+
+    /* Confetti */
+    .confetti{position:fixed; inset:0; pointer-events:none}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="card" id="stage1">
+      <div class="row" style="justify-content:space-between">
+        <span class="pill">🎀 Edición especial</span>
+        <span class="pill" id="counter">🐒 0 / 7</span>
+      </div>
+      <h1 class="title">Toca la pantalla para soltar changuitos</h1>
+      <p class="subtitle">Junta <strong>7 changuitos</strong> para desbloquear una carta al final ✨</p>
+      <div class="progress" aria-label="progreso"><div class="bar" id="bar"></div></div>
+    </div>
+
+    <div class="card hidden" id="stage2">
+      <h2 class="title" style="font-size:clamp(20px,5.5vw,30px)">¡Lo lograste! 🎉</h2>
+      <p class="subtitle">Ahora abre tu carta especial 💌</p>
+      <button class="btn" id="btnOpen">Abrir carta</button>
+    </div>
+
+    <div class="letter-wrap hidden" id="letterWrap" style="width:min(560px,94vw)">
+      <div class="letter" id="letter">
+        <h2>Para ti, con cariño 💙</h2>
+        <p>
+          Buenas noches pinche pendejo obviamente
+          con todo respeto
+          vas y chingas a tu madre
+          te quiero we, gracias por tu amistad
+        </p>
+        </p>
+        <p style="opacity:.9">Con todo mi amor,<br/>💫 Aldo</p>
+      </div>
+    </div>
+
+    <canvas class="confetti" id="confetti" width="0" height="0"></canvas>
+  </div>
+
+  <script>
+    const app = document.getElementById('app');
+    const bar = document.getElementById('bar');
+    const counter = document.getElementById('counter');
+    const stage1 = document.getElementById('stage1');
+    const stage2 = document.getElementById('stage2');
+    const letterWrap = document.getElementById('letterWrap');
+    const letter = document.getElementById('letter');
+    const btnOpen = document.getElementById('btnOpen');
+
+    let collected = 0; const goal = 7;
+
+    function updateUI(){
+      const pct = Math.min(100, Math.round(collected/goal*100));
+      bar.style.width = pct + '%';
+      counter.textContent = `🐒 ${Math.min(collected,goal)} / ${goal}`;
+      if(collected>=goal){
+        stage1.classList.add('hidden');
+        stage2.classList.remove('hidden');
+        burstConfetti();
+      }
+    }
+
+    function makeMonkey(x, y){
+      const m = document.createElement('div');
+      m.className = 'monkey float';
+      m.textContent = '🐒';
+      m.style.setProperty('--x', x+ 'px');
+      m.style.setProperty('--y', y+ 'px');
+      m.style.setProperty('--s', (Math.random()*1.2+0.6).toFixed(2));
+      m.style.setProperty('--t', (Math.random()*2+3).toFixed(2)+'s');
+      app.appendChild(m);
+      setTimeout(()=>m.remove(), 5200);
+    }
+
+    function spawnAtEvent(e){
+      const touches = e.touches ? [...e.touches] : [{clientX:e.clientX, clientY:e.clientY}];
+      touches.forEach(t=> makeMonkey(t.clientX, t.clientY));
+      if(collected<goal){
+        collected++;
+        updateUI();
+      }
+    }
+
+    app.addEventListener('pointerdown', spawnAtEvent);
+    app.addEventListener('pointermove', (e)=>{
+      if(e.pressure>0) makeMonkey(e.clientX, e.clientY)
+    });
+
+    btnOpen.addEventListener('click', ()=>{
+      stage2.classList.add('hidden');
+      letterWrap.classList.remove('hidden');
+      requestAnimationFrame(()=> letter.classList.add('show'));
+      burstConfetti();
+    });
+
+    // Confetti
+    const cf = document.getElementById('confetti');
+    const c = cf.getContext('2d');
+    function resize(){ cf.width = innerWidth; cf.height = innerHeight }
+    addEventListener('resize', resize); resize();
+
+    const pieces = [];
+    for(let i=0;i<80;i++) pieces.push(newPiece());
+
+    function newPiece(){
+      return {x:Math.random()*cf.width, y:Math.random()*-cf.height, s:Math.random()*6+4, r:Math.random()*6.28, v:Math.random()*1+0.8, hue: ~~(Math.random()*360)}
+    }
+    function drawConfetti(){
+      c.clearRect(0,0,cf.width,cf.height);
+      pieces.forEach(p=>{
+        p.y+=p.v*2; p.x+=Math.sin(p.y*0.02)*0.6; p.r+=0.03;
+        if(p.y>cf.height) Object.assign(p, newPiece(), {y:-10});
+        c.save(); c.translate(p.x,p.y); c.rotate(p.r);
+        c.fillStyle = `hsl(${p.hue}, 90%, 60%)`;
+        c.fillRect(-p.s/2, -p.s/2, p.s, p.s);
+        c.restore();
+      })
+      requestAnimationFrame(drawConfetti)
+    }
+    requestAnimationFrame(drawConfetti);
+    function burstConfetti(){ for(let i=0;i<40;i++) pieces.push({...newPiece(), x:innerWidth/2, y:innerHeight/2}); setTimeout(()=>pieces.splice(-40), 1200) }
+
+    updateUI();
+  </script>
+</body>
+</html>
